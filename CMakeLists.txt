@@ -10,7 +10,6 @@ add_library(texture-compressor
     src/Compression.cpp
     src/Decompression.cpp
     src/BC1.cpp
-    src/BC1_comp.cpp
     src/BC4.cpp
     src/BC5.cpp
     src/Utils.cpp
@@ -25,16 +24,11 @@ target_include_directories(
 
 
 option(TEXTURE_COMPRESSOR_BUILD_DEMO "Build demo" OFF)
-option(TEXTURE_COMPRESSOR_CUSTOM_AVX2 "Build with custom AVX2 implementation" ON)
-
-
-
 
 
 if(TEXTURE_COMPRESSOR_BUILD_DEMO)
     add_subdirectory(demo)
 endif()
-
 
 
 if(MSVC)
@@ -47,19 +41,4 @@ else()
     $<$<CONFIG:Release>:-O3 -march=native>
     $<$<CONFIG:RelWithDebInfo>:-O3 -march=native>
   )
-endif()
-
-
-
-if(TEXTURE_COMPRESSOR_CUSTOM_AVX2)
-  target_sources(texture-compressor PRIVATE src/BC1_comp_avx.cpp)
-
-  if(MSVC)
-    target_compile_options(texture-compressor PRIVATE /arch:AVX2 /arch:SSE2)
-  else()
-    target_compile_options(texture-compressor PRIVATE -march=native -mavx2)
-  endif()
-
-else()
-  target_sources(texture-compressor PRIVATE src/BC1_comp_base.cpp)
 endif()
