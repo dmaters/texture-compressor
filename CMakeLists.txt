@@ -24,10 +24,16 @@ target_include_directories(
 
 
 option(TEXTURE_COMPRESSOR_BUILD_DEMO "Build demo" OFF)
+option(TEXTURE_COMPRESSOR_BUILD_BENCHMARKS "Build benchmarks" OFF)
+
 
 
 if(TEXTURE_COMPRESSOR_BUILD_DEMO)
     add_subdirectory(demo)
+endif()
+
+if(TEXTURE_COMPRESSOR_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
 endif()
 
 
