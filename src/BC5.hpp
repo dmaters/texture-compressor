@@ -1,5 +1,6 @@
 #pragma once
 #include "BC4.hpp"
+using namespace texture_compressor;
 
 struct BC5Block {
 	BC4Block channel1;

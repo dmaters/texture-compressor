@@ -5,6 +5,8 @@
 #include "ColorFormat.hpp"
 #include "texture_compressor/common.hpp"
 
+using namespace texture_compressor;
+
 struct BC1Block {
 	std::array<RGB565, 2> endpoints;
 	uint32_t indices = 0;

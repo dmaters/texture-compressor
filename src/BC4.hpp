@@ -3,6 +3,8 @@
 
 #include "ColorFormat.hpp"
 
+using namespace texture_compressor;
+
 struct BC4Block {
 	std::array<R8, 2> endpoints;
 	std::array<uint8_t, 6> indices;

@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cmath>
+#include <cstring>
 
 #include "BC1.hpp"
 #include "BC4.hpp"
@@ -145,4 +146,55 @@ bool texture_compressor::compress(
 	}
 
 	return true;
+}
+
+void texture_compressor::compress_BC1(
+	const std::array<RGBA8, 16> &block, BC1 *output
+) {
+	alignas(16) RGBA8Block preparedBlock;
+
+	for (auto c = 0; c < 4; c++) {
+		for (auto i = 0; i < 16; i++) {
+			preparedBlock[c][i] = block[i][c];
+		}
+	}
+	auto res = BC1BlockAlpha::encode(preparedBlock);
+	memcpy(output, &res, 8);
+}
+void texture_compressor::compress_BC1(
+	const std::array<RGB8, 16> &block, BC1 *output
+) {
+	alignas(16) RGB8Block preparedBlock;
+
+	for (auto c = 0; c < 3; c++) {
+		for (auto i = 0; i < 16; i++) {
+			preparedBlock[c][i] = block[i][c];
+		}
+	}
+	auto res = BC1Block::encode(preparedBlock);
+	memcpy(output, &res, 8);
+}
+void texture_compressor::compress_BC4(
+	const std::array<R8, 16> &block, BC4 *output
+) {
+	alignas(16) R8Block preparedBlock;
+
+	for (auto i = 0; i < 16; i++) {
+		preparedBlock[0][i] = block[i][0];
+	}
+	auto res = BC4Block::encode(preparedBlock);
+	memcpy(output, &res, 8);
+}
+void texture_compressor::compress_BC5(
+	const std::array<RG8, 16> &block, BC5 *output
+) {
+	alignas(16) RG8Block preparedBlock;
+
+	for (auto c = 0; c < 2; c++) {
+		for (auto i = 0; i < 16; i++) {
+			preparedBlock[c][i] = block[i][c];
+		}
+	}
+	auto res = BC5Block::encode(preparedBlock);
+	memcpy(output, &res, 16);
 }
