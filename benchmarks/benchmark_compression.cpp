@@ -1,87 +1,83 @@
 #include <benchmark/benchmark.h>
 
-#include <cstddef>
+#include <array>
 #include <cstdint>
+#include <random>
 #include <texture_compressor/compression.hpp>
-#include <texture_compressor/utils.hpp>
-#include <vector>
 
-constexpr std::size_t Width = 2048;
-constexpr std::size_t Height = 2048;
-constexpr std::size_t TexelCount = Width * Height;
+static const int BlockCount = 4096;
 
-struct BMData {
-	std::vector<uint8_t> image;
-	std::vector<uint8_t> output;
-};
+template <typename ColorType>
+static std::vector<std::array<ColorType, 16>> genData() {
+	std::mt19937 rng(11);
+	std::vector<std::array<ColorType, 16>> data(BlockCount);
+	for (auto& block : data)
+		for (auto& pixel : block)
+			for (auto& channel : pixel) channel = (uint8_t)rng();
 
-static BMData getData(texture_compressor::Format format, std::size_t channels) {
-	std::size_t outputBytes = texture_compressor::query_size(
-		Width, Height, texture_compressor::Format::BC1_ALPHA
-	);
-	auto image = std::vector<uint8_t>(TexelCount * channels);
-	for (std::size_t i = 0; i < image.size(); ++i) {
-		image[i] = static_cast<uint8_t>(i * 37u + i / 11u);
-	}
-
-	return BMData { std::move(image), std::vector<uint8_t>(outputBytes) };
-}
-
-static void bm_compress_BC1A(benchmark::State& state) {
-	auto [image, output] = getData(texture_compressor::Format::BC1_ALPHA, 4);
-
-	for (auto _ : state) {
-		texture_compressor::compress(
-			Width,
-			Height,
-			texture_compressor::Format::BC1_ALPHA,
-			image.data(),
-			output.data()
-		);
-		benchmark::ClobberMemory();
-	}
-
-	state.SetBytesProcessed(
-		state.iterations() * static_cast<int64_t>(TexelCount * 4)
-	);
+	return std::move(data);
 }
 
 static void bm_compress_BC1(benchmark::State& state) {
-	auto [image, output] = getData(texture_compressor::Format::BC1, 3);
+	auto data = genData<texture_compressor::RGB8>();
 
+	texture_compressor::BC1 output = 0;
+	std::size_t i = 0;
 	for (auto _ : state) {
-		texture_compressor::compress(
-			Width,
-			Height,
-			texture_compressor::Format::BC1,
-			image.data(),
-			output.data()
-		);
-		benchmark::ClobberMemory();
+		texture_compressor::compress_BC1(data[(i++) % BlockCount], &output);
+		benchmark::DoNotOptimize(output);
 	}
 
-	state.SetBytesProcessed(
-		state.iterations() * static_cast<int64_t>(TexelCount * 3)
+	state.counters["pixel_per_seconds"] =
+		benchmark::Counter(16, benchmark::Counter::kIsIterationInvariantRate);
+
+	state.counters["2048x2048"] = benchmark::Counter(
+		1.0 / 262144,
+		benchmark::Counter::kIsIterationInvariantRate |
+			benchmark::Counter::kInvert
 	);
 }
+
+static void bm_compress_BC1A(benchmark::State& state) {
+	auto data = genData<texture_compressor::RGBA8>();
+
+	texture_compressor::BC1 output = 0;
+	std::size_t i = 0;
+	for (auto _ : state) {
+		texture_compressor::compress_BC1(data[(i++) % BlockCount], &output);
+		benchmark::DoNotOptimize(output);
+	}
+
+	state.counters["pixel_per_seconds"] =
+		benchmark::Counter(16, benchmark::Counter::kIsIterationInvariantRate);
+
+	state.counters["2048x2048"] = benchmark::Counter(
+		1.0 / 262144,
+		benchmark::Counter::kIsIterationInvariantRate |
+			benchmark::Counter::kInvert
+	);
+}
+
 static void bm_compress_BC4(benchmark::State& state) {
-	auto [image, output] = getData(texture_compressor::Format::BC4, 1);
+	auto data = genData<texture_compressor::R8>();
 
+	texture_compressor::BC4 output = 0;
+	std::size_t i = 0;
 	for (auto _ : state) {
-		texture_compressor::compress(
-			Width,
-			Height,
-			texture_compressor::Format::BC4,
-			image.data(),
-			output.data()
-		);
-		benchmark::ClobberMemory();
+		texture_compressor::compress_BC4(data[(i++) % BlockCount], &output);
+		benchmark::DoNotOptimize(output);
 	}
 
-	state.SetBytesProcessed(
-		state.iterations() * static_cast<int64_t>(TexelCount * 1)
+	state.counters["pixel_per_seconds"] =
+		benchmark::Counter(16, benchmark::Counter::kIsIterationInvariantRate);
+
+	state.counters["2048x2048"] = benchmark::Counter(
+		1.0 / 262144,
+		benchmark::Counter::kIsIterationInvariantRate |
+			benchmark::Counter::kInvert
 	);
 }
+
 BENCHMARK(bm_compress_BC1);
 BENCHMARK(bm_compress_BC1A);
 BENCHMARK(bm_compress_BC4);
